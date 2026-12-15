@@ -1,4 +1,3 @@
 rootProject.name = 'gdx-effekseer'
 include 'gdx-effekseer-desktop'
 include 'gdx-effekseer-android'
-

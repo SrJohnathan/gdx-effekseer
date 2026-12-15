@@ -159,7 +159,10 @@ public class EffekseerManager implements Disposable {
     /**
      *
      * @return The {@link EffekseerManagerParameters.DrawParameter} being used for every draw call. Update the state of this
-     * instance for affecting how the particles are drawn (culling and render sorting).
+     * instance for affecting how the particles are drawn (culling and render sorting). The camera-derived fields
+     * ({@code ViewProjectionMatrix}, {@code ZNear}, {@code ZFar}, {@code CameraPosition} and {@code CameraFrontDirection})
+     * are refreshed from the camera during {@link #update(float)}; to override them, call {@link #update(float)},
+     * modify this draw parameter, and then call {@link #drawAfterUpdate()}.
      */
     public EffekseerManagerParameters.DrawParameter getDrawParameter() {
         return drawParameter;
@@ -438,6 +441,10 @@ public class EffekseerManager implements Disposable {
                 delta * SINGLE_FRAME_TIME_SECONDS_INV,
                 this.timeInSeconds,
                 this.camera.projection.val, this.camera.view.val, this.camera instanceof PerspectiveCamera, cameraWidth, cameraHeight);
+
+        // Refresh the camera-derived fields (ViewProjectionMatrix, ZNear, ZFar, CameraPosition, CameraFrontDirection)
+        // of the draw parameter so that frustum culling and sorting match the current camera.
+        this.effekseerManagerCore.PopulateDrawParameter(this.drawParameter, this.camera instanceof PerspectiveCamera);
     }
 
     /**

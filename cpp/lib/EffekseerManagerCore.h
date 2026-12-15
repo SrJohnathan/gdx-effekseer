@@ -104,6 +104,9 @@ public:
     void SetTime(float time);
     // Calls SetProjectionMatrix(), SetTime(), and Update(deltaFrames). This can be called to avoid a separate JNI call for each method.
     void UpdateCombined(float deltaFrames, float time, float projectionMatrix44[],float viewMatrix44C[], bool view, float width, float height);
+    // Fills ViewProjectionMatrix, ZNear, ZFar, CameraPosition and CameraFrontDirection of drawParameter
+    // from the camera/projection matrices currently applied to the renderer.
+    void PopulateDrawParameter(DrawParameter& drawParameter, bool isPerspective);
 
     void BeginRendering();
     void Draw(const Effekseer::Manager::DrawParameter& drawParameter);

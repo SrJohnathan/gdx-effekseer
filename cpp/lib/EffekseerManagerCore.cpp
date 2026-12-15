@@ -551,6 +551,26 @@ void EffekseerManagerCore::UpdateCombined(float deltaFrames, float time, float p
     Update(deltaFrames);
 }
 
+void EffekseerManagerCore::PopulateDrawParameter(DrawParameter& drawParameter, bool isPerspective) {
+    if (manager_ == nullptr || renderer_ == nullptr) {
+        return;
+    }
+
+    // Effekseer uses row-vector matrices (V * M), so ViewProjectionMatrix = CameraMatrix * ProjectionMatrix.
+    ::Effekseer::Matrix44 viewProjectionMatrix;
+    ::Effekseer::Matrix44::Mul(viewProjectionMatrix, renderer_->GetCameraMatrix(), renderer_->GetProjectionMatrix());
+    drawParameter.ViewProjectionMatrix = viewProjectionMatrix;
+
+    // ZNear/ZFar are the clip-space Z bounds of the projection in use (used to build the culling frustum).
+    // PerspectiveCamera uses the libGDX OpenGL projection (NDC z in [-1, 1]), while OrthographicCamera
+    // uses Effekseer's OrthographicRH projection (NDC z in [0, 1]).
+    drawParameter.ZNear = isPerspective ? -1.0f : 0.0f;
+    drawParameter.ZFar = 1.0f;
+
+    drawParameter.CameraPosition = renderer_->GetCameraPosition();
+    drawParameter.CameraFrontDirection = renderer_->GetCameraFrontDirection();
+}
+
 void EffekseerManagerCore::BeginRendering() {
     renderer_->BeginRendering();
 }

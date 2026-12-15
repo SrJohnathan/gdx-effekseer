@@ -1,12 +1,23 @@
-/cmake-linux/
-/cmake-build/
+# Gradle
 /.gradle/
-/.idea/
 /build/
-/gradle.properties
 /gdx-effekseer-desktop/build/
 /gdx-effekseer-android/build/
+/gradle.properties
 
-/cpp/obj/local/x86/objs/
-/cpp/obj/local/arm64-v8a/objs/
-/cpp/obj/local/armeabi-v7a/objs/
+# IDEs / tooling
+/.idea/
+/.workbuddy-ai/
+*.user
+
+# Native build outputs
+/cmake-build/
+/cmake-linux/
+/cpp/obj/
+/cpp/libs/
+/cpp/.cxx/
+/path/
+/local.properties
+
+# Generated Android native resources are committed (needed by JitPack builds)
+# /gdx-effekseer-android/src/main/resources/ is tracked

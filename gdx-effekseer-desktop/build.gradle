@@ -1,58 +1,60 @@
-import org.gradle.internal.os.OperatingSystem
-
 plugins {
     id 'java-library'
     id 'maven-publish'
-    id 'signing'
 }
 
-group 'io.github.srjohnathan'
-version rootProject.version
-
-def  isReleaseVersion = !version.endsWith("SNAPSHOT")
-
+group = 'io.github.srjohnathan'
+version = rootProject.version
 
 repositories {
     mavenCentral()
 }
 
 dependencies {
-    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.7.2'
-    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.7.2'
+    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.14.5'
+    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.14.5'
 }
-/*
-jar {
-    from fileTree("libs").files
-} */
 
-task addNativeLibs(type: Copy) {
-
-   // String osName = OperatingSystem.current().getName();
-    if (OperatingSystem.current().isLinux()) {
-        from "$rootDir/cmake-linux/cpp/libsrc.so"
-   // } else if (OperatingSystem.current().isWindows()) {
-    } else {
-        from "$rootDir/cmake-build/cpp/Release/src.dll"
+tasks.register('addNativeLibs', Copy) {
+    outputs.upToDateWhen { false }
+    from("$rootDir/cmake-build/cpp/Release/src.dll") {
+        include '*.dll'
+    }
+    from("$rootDir/cmake-linux/cpp/libsrc.so") {
+        include '*.so'
     }
     into "$rootDir/gdx-effekseer-desktop/src/main/resources"
 }
 
-jar.dependsOn addNativeLibs
+tasks.named('jar') {
+    dependsOn 'addNativeLibs'
+}
 
-test {
+tasks.named('processResources') {
+    dependsOn 'addNativeLibs'
+}
+
+tasks.named('test') {
     useJUnitPlatform()
 }
 
 java {
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
     withJavadocJar()
     withSourcesJar()
 }
+
+tasks.named('sourcesJar') {
+    dependsOn 'addNativeLibs'
+}
+
 publishing {
     publications {
         mavenJava(MavenPublication) {
-            groupId project.group
-            artifactId project.name
-            version project.version
+            groupId = project.group
+            artifactId = project.name
+            version = project.version
             from components.java
 
 
@@ -82,24 +84,4 @@ publishing {
 
         }
     }
-    repositories {
-        maven {
-            name = "gdx-effekseer-desktop"
-            def releaseRepo = "https://s01.oss.sonatype.org/service/local/staging/deploy/maven2/"
-            def snapshotRepo = "https://s01.oss.sonatype.org/content/repositories/snapshots/"
-            url = isReleaseVersion ? releaseRepo : snapshotRepo
-            credentials {
-                username = findProperty("MAVEN_USERNAME")
-                password = findProperty("MAVEN_PASSWORD")
-            }
-        }
-    }
-}
-
-signing {
-    sign publishing.publications.mavenJava
-}
-
-tasks.withType(Sign) {
-    onlyIf { isReleaseVersion }
 }

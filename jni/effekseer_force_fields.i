@@ -43,4 +43,4 @@ namespace Effekseer {
 namespace std {
    %template(ArrayLocalForceFieldVelocities) array<Effekseer::SIMD::Vec3f, Effekseer::LocalFieldSlotMax>;
 };
-%include "/cpp/Effekseer/Dev/Cpp/Effekseer/Effekseer/ForceField/ForceFields.h"
+%include "/cpp/Effekseer/Dev/Cpp/Effekseer/Effekseer/ForceField/Effekseer.ForceFields.h"

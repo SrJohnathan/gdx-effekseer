@@ -1,47 +1,65 @@
 plugins {
     id 'java-library'
     id 'maven-publish'
-    id 'signing'
 }
 
-group 'io.github.srjohnathan'
-version rootProject.version
-
-def  isReleaseVersion = !version.endsWith("SNAPSHOT")
+group = 'io.github.srjohnathan'
+version = rootProject.version
 
 repositories {
     mavenCentral()
 }
 
 dependencies {
-    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.7.2'
-    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.7.2'
+    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.14.5'
+    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.14.5'
 }
 
-task addNativeLibAndroid(type: Copy) {
-
-    // String osName = OperatingSystem.current().getName();
-
+tasks.register('addNativeLibAndroid', Copy) {
+    outputs.upToDateWhen { false }
+    onlyIf {
+        def libsDir = file("$rootDir/cpp/libs")
+        if (!libsDir.exists()) {
+            logger.warn("Android native libraries not found in ${libsDir}. " +
+                    "Run 'cpp/Build-android.sh' (or 'cpp/Build-android.bat') to build libefk.so for all ABIs. " +
+                    "Packaging jar without native libraries.")
+        }
+        libsDir.exists()
+    }
     from "$rootDir/cpp/libs"
+    include '**/*.so'
     into "$rootDir/gdx-effekseer-android/src/main/resources"
 }
 
-jar.dependsOn addNativeLibAndroid
+tasks.named('jar') {
+    dependsOn 'addNativeLibAndroid'
+}
 
-test {
+tasks.named('processResources') {
+    dependsOn 'addNativeLibAndroid'
+}
+
+tasks.named('test') {
     useJUnitPlatform()
 }
 
 java {
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
     withJavadocJar()
     withSourcesJar()
 }
+
+tasks.named('sourcesJar') {
+    dependsOn 'addNativeLibAndroid'
+}
+
 publishing {
     publications {
         mavenJava(MavenPublication) {
-            groupId project.group
-            artifactId project.name
-            version project.version
+            groupId = project.group
+            artifactId = project.name
+            version = project.version
             from components.java
 
 
@@ -71,24 +89,4 @@ publishing {
 
         }
     }
-    repositories {
-        maven {
-            name = "gdx-effekseer-android"
-            def releaseRepo = "https://s01.oss.sonatype.org/service/local/staging/deploy/maven2/"
-            def snapshotRepo = "https://s01.oss.sonatype.org/content/repositories/snapshots/"
-            url = isReleaseVersion ? releaseRepo : snapshotRepo
-            credentials {
-                username = findProperty("MAVEN_USERNAME")
-                password = findProperty("MAVEN_PASSWORD")
-            }
-        }
-    }
-}
-
-signing {
-    sign publishing.publications.mavenJava
-}
-
-tasks.withType(Sign) {
-    onlyIf { isReleaseVersion }
 }

@@ -1,6 +1,8 @@
 
 
 %module GDX
+// SWIG's parser does not understand C++11 alignas(...), strip it while parsing headers
+#define alignas(x)
 %{
 
 #include "lib/EffekseerBackendCore.h"
@@ -12,7 +14,7 @@
 #include "Effekseer/Dev/Cpp/Effekseer/Effekseer/SIMD/Vec3f.h"
 #include "Effekseer/Dev/Cpp/Effekseer/Effekseer/Effekseer.InternalStruct.h"
 #include "Effekseer/Dev/Cpp/Effekseer/Effekseer/Parameter/Effekseer.Parameters.h"
-#include "Effekseer/Dev/Cpp/Effekseer/Effekseer/Parameter/DynamicParameter.h"
+#include "Effekseer/Dev/Cpp/Effekseer/Effekseer/Parameter/Effekseer.DynamicParameter.h"
 // Undefine min/max function
 #ifdef max
     #undef max
@@ -20,10 +22,10 @@
 #ifdef min
     #undef min
 #endif
-#include "Effekseer/Dev/Cpp/Effekseer/Effekseer/Parameter/Easing.h"
+#include "Effekseer/Dev/Cpp/Effekseer/Effekseer/Parameter/Effekseer.Easing.h"
 #include "Effekseer/Dev/Cpp/Effekseer/Effekseer/Effekseer.FCurves.h"
-#include "Effekseer/Dev/Cpp/Effekseer/Effekseer/Noise/CurlNoise.h"
-#include "Effekseer/Dev/Cpp/Effekseer/Effekseer/ForceField/ForceFields.h"
+#include "Effekseer/Dev/Cpp/Effekseer/Effekseer/Noise/Effekseer.CurlNoise.h"
+#include "Effekseer/Dev/Cpp/Effekseer/Effekseer/ForceField/Effekseer.ForceFields.h"
 #include "Effekseer/Dev/Cpp/Effekseer/Effekseer/Effekseer.EffectNode.h"
 #include "Effekseer/Dev/Cpp/Effekseer/Effekseer/Effekseer.EffectNodeRoot.h"
 #include "Effekseer/Dev/Cpp/Effekseer/Effekseer/Effekseer.EffectNodeSprite.h"
@@ -32,7 +34,65 @@
 #include "Effekseer/Dev/Cpp/Effekseer/Effekseer/Effekseer.EffectNodeRing.h"
 #include "Effekseer/Dev/Cpp/Effekseer/Effekseer/Effekseer.EffectNodeModel.h"
 
-#define FillMeInAsSizeCannotBeDeterminedAutomatically = 16;
+#define FillMeInAsSizeCannotBeDeterminedAutomatically 16
+
+// Helpers for fields whose C++ copy assignment is implicitly deleted (std::unique_ptr members)
+static void EffekseerCopyAllTypeColor(Effekseer::AllTypeColorParameter& dst, const Effekseer::AllTypeColorParameter* src)
+{
+    if (&dst == src)
+        return;
+    if (dst.type == Effekseer::AllTypeColorParameter::FCurve_RGBA && dst.fcurve_rgba.FCurve)
+    {
+        delete dst.fcurve_rgba.FCurve;
+        dst.fcurve_rgba.FCurve = nullptr;
+    }
+    dst.type = src->type;
+    if (src->type == Effekseer::AllTypeColorParameter::Fixed)
+    {
+        dst.fixed = src->fixed;
+    }
+    else if (src->type == Effekseer::AllTypeColorParameter::Random)
+    {
+        dst.random = src->random;
+    }
+    else if (src->type == Effekseer::AllTypeColorParameter::Easing)
+    {
+        dst.easing = src->easing;
+    }
+    else if (src->type == Effekseer::AllTypeColorParameter::FCurve_RGBA)
+    {
+        dst.fcurve_rgba.FCurve = src->fcurve_rgba.FCurve ? new Effekseer::FCurveVectorColor(*src->fcurve_rgba.FCurve) : nullptr;
+    }
+    if (src->gradient)
+    {
+        dst.gradient = std::make_unique<Effekseer::Gradient>(*src->gradient);
+    }
+    else
+    {
+        dst.gradient.reset();
+    }
+}
+
+static void EffekseerCopyAlphaCutoff(Effekseer::ParameterAlphaCutoff& dst, const Effekseer::ParameterAlphaCutoff* src)
+{
+    if (&dst == src)
+        return;
+    dst.Type = src->Type;
+    dst.Fixed = src->Fixed;
+    dst.FourPointInterpolation = src->FourPointInterpolation;
+    dst.Easing = src->Easing;
+    if (src->FCurve.Threshold)
+    {
+        dst.FCurve.Threshold = std::make_unique<Effekseer::FCurveScalar>(*src->FCurve.Threshold);
+    }
+    else
+    {
+        dst.FCurve.Threshold.reset();
+    }
+    dst.EdgeThreshold = src->EdgeThreshold;
+    dst.EdgeColor = src->EdgeColor;
+    dst.EdgeColorScaling = src->EdgeColorScaling;
+}
 
 %}
 
@@ -88,6 +148,18 @@ struct Effekseer::Color;
 %include "/cpp/lib/EffekseerManagerCore.h"
 %include "/cpp/lib/RefWrappers.h"
 
+// std wrappers for texture arrays (needed by extensions before the full headers are parsed)
+namespace Effekseer {
+    const int32_t TextureSlotMax = 8;
+    enum class TextureFilterType : int32_t;
+    enum class TextureWrapType : int32_t;
+};
+namespace std {
+   %template(ArrayTextureIndexes) array<int32_t, Effekseer::TextureSlotMax>;
+   %template(ArrayTextureFilters) array<Effekseer::TextureFilterType, Effekseer::TextureSlotMax>;
+   %template(ArrayTextureWraps) array<Effekseer::TextureWrapType, Effekseer::TextureSlotMax>;
+};
+
 %include "extensions.i"
 
 // Ignore all classes
@@ -102,6 +174,8 @@ struct Effekseer::Color;
 %rename("%s") "std::vector::doRemove";
 %rename("%s") "std::vector::doRemoveRange";
 %rename("%s") "std::vector::doSize";
+%rename("%s") "std::vector::doCapacity";
+%rename("%s") "std::vector::doReserve";
 // Un-ignore all methods in std array classes
 %rename("%s") "std::array::size";
 %rename("%s") "std::array::isEmpty";
@@ -149,3 +223,5 @@ struct Effekseer::Color;
 %rename("DrawParameter", fullname=1) "Effekseer::Manager::DrawParameter";
 %rename("DrawParameter", fullname=1) "Effekseer::Manager::DrawParameter::DrawParameter";
 %include "/cpp/Effekseer/Dev/Cpp/Effekseer/Effekseer/Effekseer.Manager.h"
+
+#undef alignas

@@ -4,15 +4,16 @@
 %include "/cpp/Effekseer/Dev/Cpp/Effekseer/Effekseer/Parameter/Effekseer.Parameters.h"
 
 // All structs in Parameter/DynamicParameter.h
+%rename("DynamicFactorParameter", fullname=1) "Effekseer::DynamicFactorParameter";
 %rename("RefMinMax", fullname=1) "Effekseer::RefMinMax";
-%include "/cpp/Effekseer/Dev/Cpp/Effekseer/Effekseer/Parameter/DynamicParameter.h"
+%include "/cpp/Effekseer/Dev/Cpp/Effekseer/Effekseer/Parameter/Effekseer.DynamicParameter.h"
 
 // ParameterEasingFloat in Parameter/Easing.h
 %rename("ParameterEasingFloatCore", fullname=1) "Effekseer::ParameterEasingFloat";
 // ParameterEasingSIMDVec3 in Parameter/Easing.h
 %rename("ParameterEasingSIMDVec3Core", fullname=1) "Effekseer::ParameterEasingSIMDVec3";
 
-%include "/cpp/Effekseer/Dev/Cpp/Effekseer/Effekseer/Parameter/Easing.h"
+%include "/cpp/Effekseer/Dev/Cpp/Effekseer/Effekseer/Parameter/Effekseer.Easing.h"
 // InstanceEasing in Parameter/Easing.h
 namespace Effekseer {
     // InstanceEasing<float>

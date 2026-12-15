@@ -4,7 +4,7 @@
 
 #include<EffekseerRendererGL.h>
 #include<Effekseer.h>
-#include <EffekseerRenderer/EffekseerRendererGL.GLExtension.h>
+#include <EffekseerRendererGL/EffekseerRendererGL.GLExtension.h>
 #include <iostream>
 
 using namespace EffekseerRendererGL::GLExt;

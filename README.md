@@ -26,29 +26,84 @@ Linux
 
 sourceCompatibility = 1.8
 
+### Building from source
+
+Requirements:
+
+- JDK 17+ to run Gradle 9 (the published jars still target Java 8)
+- [SWIG](https://www.swig.org/) 4.x (only to regenerate the JNI bindings)
+- CMake 3.16+ and a C++17 compiler (Visual Studio 2022 on Windows; on Debian/Ubuntu: `sudo apt install build-essential cmake libgl-dev default-jdk-headless`)
+- Android NDK r27+ (only for the Android natives; with the Android CLI: `android sdk install ndk/27.3.13750724`)
+
+```bash
+# The Effekseer C++ core is a git submodule
+git submodule update --init cpp/Effekseer
+
+# 1. Regenerate Java/JNI bindings from the Effekseer headers
+#    (only needed when jni/*.i or the Effekseer submodule changes)
+./gradlew runSwig
+
+# 2. Build the desktop native library
+#    Windows: cmake-build/cpp/Release/src.dll
+#    Linux:   cmake-linux/cpp/libsrc.so
+./gradlew buildLibs
+
+# 3. Build the Android native libraries
+#    arm64-v8a, armeabi-v7a, x86 and x86_64 -> cpp/libs/<abi>/libefk.so
+#    (then packaged into gdx-effekseer-android/src/main/resources/<abi>/libefk.so)
+./cpp/Build-android.sh    # or cpp\Build-android.bat on Windows
+# or: ./gradlew buildAndroidLibs
+
+# 4. Package and test the Java libraries
+./gradlew clean build
+```
+
+Useful Gradle properties:
+
+- `-PswigExe=/path/to/swig` (or the `SWIG` environment variable) selects a specific SWIG binary.
+- `-PcmakeGenerator="Visual Studio 17 2022"` and `-PcmakeArch=x64` override the Windows CMake generator.
+
+### Publishing with JitPack
+
+JitPack builds the library directly from GitHub tags/releases. Push a tag (for example `2.3.0`) and create a GitHub Release; JitPack will build and serve it at `https://jitpack.io/#SrJohnathan/gdx-effekseer`.
+
+JitPack runs the commands from `jitpack.yml` (`./gradlew build publishToMavenLocal -x test` with `openjdk17`). To verify locally:
+
+```bash
+./gradlew clean build publishToMavenLocal
+```
+
+The native binaries are committed in the module resources (`gdx-effekseer-desktop/src/main/resources` and `gdx-effekseer-android/src/main/resources`), so the JitPack build does not need SWIG, CMake or the Android NDK.
+
+### Using with JitPack
+
+Add the JitPack repository to your project (`build.gradle` or `settings.gradle`):
+
+```groovy
+repositories {
+    mavenCentral()
+    maven { url 'https://jitpack.io' }
+}
+```
 
 ### Core
 
-[![Maven Central](https://img.shields.io/maven-central/v/io.github.srjohnathan/gdx-effekseer.svg?label=Maven%20Central&style=for-the-badge&logo=appveyor)](https://search.maven.org/search?q=g:%22io.github.srjohnathan%22%20AND%20a:%22gdx-effekseer%22)
+[![JitPack](https://jitpack.io/v/SrJohnathan/gdx-effekseer.svg)](https://jitpack.io/#SrJohnathan/gdx-effekseer)
 
 ```groovy
-api 'io.github.srjohnathan:gdx-effekseer:2.1'
+api 'com.github.SrJohnathan.gdx-effekseer:gdx-effekseer:2.3.0'
 ```
 
 ### Desktop
 
-[![Maven Central](https://img.shields.io/maven-central/v/io.github.srjohnathan/gdx-effekseer-desktop.svg?label=Maven%20Central&style=for-the-badge&logo=appveyor)](https://search.maven.org/search?q=g:%22io.github.srjohnathan%22%20AND%20a:%22gdx-effekseer-desktop%22)
-
 ```groovy
-api 'io.github.srjohnathan:gdx-effekseer-desktop:2.1'
+api 'com.github.SrJohnathan.gdx-effekseer:gdx-effekseer-desktop:2.3.0'
 ```
 
 ### Android
 
-[![Maven Central](https://img.shields.io/maven-central/v/io.github.srjohnathan/gdx-effekseer-android.svg?label=Maven%20Central&style=for-the-badge&logo=appveyor)](https://search.maven.org/search?q=g:%22io.github.srjohnathan%22%20AND%20a:%22gdx-effekseer-android%22)
-
 ```groovy
-natives 'io.github.srjohnathan:gdx-effekseer-android:2.1'
+natives 'com.github.SrJohnathan.gdx-effekseer:gdx-effekseer-android:2.3.0'
 ```
 
 build.gradle :android
@@ -57,8 +112,8 @@ build.gradle :android
 task copyEffekseerNatives {
     doFirst {
         configurations.natives.copy().files.each { jar ->
-                                                        // 2.1-SNAPSHOT - version snapshot
-            if (jar.name.endsWith("gdx-effekseer-android-2.2.1.jar")){
+                                                        // 2.3.0
+            if (jar.name.endsWith("gdx-effekseer-android-2.3.0.jar")){
 
                 zipTree(jar).files.each {file  ->
                     if( file.path.contains("arm64-v8a") ){

@@ -1,7 +1,7 @@
 package io.github.srjohnathan.gdx.effekseer.wrapped.node;
 
 import io.github.srjohnathan.gdx.effekseer.core.Color;
-import io.github.srjohnathan.gdx.effekseer.core.RibbonAllColorParameterCore;
+import io.github.srjohnathan.gdx.effekseer.core.StandardColorParameterCore;
 import io.github.srjohnathan.gdx.effekseer.wrapped.EffekseerFieldWrapper;
 import io.github.srjohnathan.gdx.effekseer.wrapped.struct.EasingColor;
 import io.github.srjohnathan.gdx.effekseer.wrapped.struct.RandomColor;
@@ -12,7 +12,7 @@ public class RibbonAllColorParameter {
 
     //region State
 
-    public final RibbonAllColorParameterCore core;
+    public final StandardColorParameterCore core;
 
     //region Field Wrappers
 
@@ -61,7 +61,7 @@ public class RibbonAllColorParameter {
 
     //region Constructors
 
-    public RibbonAllColorParameter(RibbonAllColorParameterCore core) {
+    public RibbonAllColorParameter(StandardColorParameterCore core) {
         this.core = core;
     }
 

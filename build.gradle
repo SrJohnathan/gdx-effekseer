@@ -1,78 +1,111 @@
 plugins {
     id 'java-library'
     id 'maven-publish'
-    id 'signing'
 }
 
-
-group 'io.github.srjohnathan'
-version '2.2.1'
-def  isReleaseVersion = !version.endsWith("SNAPSHOT")
+group = 'io.github.srjohnathan'
+version = '2.3.0'
 
 repositories {
     mavenCentral()
-    maven { url "https://oss.sonatype.org/content/repositories/snapshots/" }
 }
 
 dependencies {
-    testCompile group: 'junit', name: 'junit', version: '4.12'
-    implementation "com.badlogicgames.gdx:gdx:1.10.0"
+    testImplementation 'junit:junit:4.13.2'
+    api 'com.badlogicgames.gdx:gdx:1.14.2'
 }
 
+def coreWrapperDir = layout.projectDirectory.dir('src/main/java/io/github/srjohnathan/gdx/effekseer/core')
 
-def coreWrapperDir=new File("${projectDir}/src/main/java/io/github/srjohnathan/gdx/effekseer/core")
-task createCoreWrapperDir{
-    coreWrapperDir.mkdirs()
+tasks.register('createCoreWrapperDir') {
+    outputs.dir(coreWrapperDir)
+    doLast {
+        coreWrapperDir.asFile.mkdirs()
+    }
 }
 
-
-
-task runSwig(type:Exec, dependsOn:['createCoreWrapperDir']){
-    commandLine 'swig'
-    args '-c++', '-java', '-package', 'io.github.srjohnathan.gdx.effekseer.core', '-outdir', coreWrapperDir.absolutePath, '-o',"${projectDir}/cpp/dll.cpp", "${projectDir}/jni/st.i"
+tasks.register('runSwig', Exec) {
+    group = 'build'
+    description = 'Regenerates the SWIG Java/JNI bindings (cpp/dll.cpp and core wrapper classes).'
+    dependsOn 'createCoreWrapperDir'
+    def swigExe = providers.gradleProperty('swigExe')
+            .orElse(providers.environmentVariable('SWIG'))
+            .getOrElse('swig')
+    commandLine swigExe, '-c++', '-java',
+            '-package', 'io.github.srjohnathan.gdx.effekseer.core',
+            '-outdir', coreWrapperDir.asFile.absolutePath,
+            '-o', file("${projectDir}/cpp/dll.cpp").absolutePath,
+            file("${projectDir}/jni/st.i").absolutePath
 }
 
+def isLinux = System.getProperty('os.name').toLowerCase().contains('linux')
+def isWindows = System.getProperty('os.name').toLowerCase().contains('windows')
+def cmakeBuildDir = layout.projectDirectory.dir(isLinux ? 'cmake-linux' : 'cmake-build')
+def cmakeGenerator = providers.gradleProperty('cmakeGenerator').getOrElse('Visual Studio 17 2022')
+def cmakeArch = providers.gradleProperty('cmakeArch').getOrElse('x64')
 
-def cmakepathDir
-if (org.gradle.internal.os.OperatingSystem.current().isLinux()) {
-    cmakepathDir=new File("${projectDir}/cmake-linux")
-} else {
-    cmakepathDir=new File("${projectDir}/cmake-build")
+tasks.register('createCmakeBuildDir') {
+    outputs.dir(cmakeBuildDir)
+    doLast {
+        cmakeBuildDir.asFile.mkdirs()
+    }
 }
 
-
-
-task createCmakepathDirDir{
-    cmakepathDir.mkdirs()
+tasks.register('configureLibs', Exec) {
+    group = 'build'
+    description = 'Configures the CMake build for the native desktop library.'
+    dependsOn 'createCmakeBuildDir'
+    def args = ['cmake',
+            '-S', projectDir.absolutePath,
+            '-B', cmakeBuildDir.asFile.absolutePath,
+            '-DBUILD_DX9=OFF', '-DBUILD_DX11=OFF', '-DBUILD_DX12=OFF',
+            '-DBUILD_EXAMPLES=OFF', '-DBUILD_TOOLS=OFF', '-DBUILD_TEST=OFF',
+            '-DBUILD_VIEWER=OFF', '-DBUILD_EDITOR=OFF',
+            '-DUSE_XAUDIO2=OFF', '-DUSE_DSOUND=OFF', '-DUSE_OPENAL=OFF', '-DNETWORK_ENABLED=OFF']
+    if (isWindows) {
+        args += ['-G', cmakeGenerator, '-A', cmakeArch]
+    } else {
+        args += ['-DCMAKE_BUILD_TYPE=Release']
+    }
+    commandLine args
 }
 
-task configureLibs(type:Exec,dependsOn:['createCmakepathDirDir']){
-    commandLine 'cmake'
-    args '-D' ,'BUILD_DX12=OFF', '-D', 'BUILD_EXAMPLES=OFF', '-B' , cmakepathDir.absolutePath
+tasks.register('buildLibs', Exec) {
+    group = 'build'
+    description = 'Builds the native desktop library (src.dll on Windows, libsrc.so on Linux).'
+    dependsOn 'configureLibs'
+    commandLine 'cmake', '--build', cmakeBuildDir.asFile.absolutePath, '--config', 'Release', '--parallel'
 }
 
-task buildLibs(type:Exec,dependsOn:['configureLibs','jar']){
-    commandLine 'cmake'
-    args  '--build', cmakepathDir.absolutePath, '--config', 'Release'
-
-}
-
-task buildL(type:Exec,dependsOn:[]){
-    commandLine 'cmake'
-    args  '--build', cmakepathDir.absolutePath, '--config', 'Release'
-
+tasks.register('buildAndroidLibs', Exec) {
+    group = 'build'
+    description = 'Builds the Android native libraries (libefk.so for all ABIs) using the Android NDK.'
+    workingDir file("${projectDir}/cpp")
+    commandLine(isWindows ? ['cmd', '/c', 'Build-android.bat'] : ['bash', 'Build-android.sh'])
 }
 
 java {
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
     withJavadocJar()
     withSourcesJar()
 }
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(Javadoc).configureEach {
+    options.encoding = 'UTF-8'
+    options.addStringOption('Xdoclint:none', '-quiet')
+}
+
 publishing {
     publications {
         mavenJava(MavenPublication) {
-            groupId project.group
-            artifactId project.name
-            version project.version
+            groupId = project.group
+            artifactId = project.name
+            version = project.version
             from components.java
 
 
@@ -102,28 +135,4 @@ publishing {
 
         }
     }
-    repositories {
-        maven {
-            name = "gdx-effekseer"
-
-            def releaseRepo = "https://s01.oss.sonatype.org/service/local/staging/deploy/maven2/"
-            def snapshotRepo = "https://s01.oss.sonatype.org/content/repositories/snapshots/"
-            url = isReleaseVersion ? releaseRepo : snapshotRepo
-
-            //url = "https://s01.oss.sonatype.org/service/local/staging/deploy/maven2/"
-            credentials {
-                username = findProperty("MAVEN_USERNAME")
-                password = findProperty("MAVEN_PASSWORD")
-            }
-        }
-    }
-}
-
-
-
-signing {
-    sign publishing.publications.mavenJava
-}
-tasks.withType(Sign) {
-    onlyIf { isReleaseVersion }
 }

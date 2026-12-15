@@ -4,6 +4,7 @@
 
 #include "EffekseerSettingCore.h"
 #include "EffekseerRendererGL.h"
+#include <EffekseerRendererCommon/TextureLoader.h>
 #include "EffekseerBackendCore.h"
 #include <Effekseer.h>
 

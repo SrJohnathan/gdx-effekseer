@@ -2,7 +2,6 @@
 %rename("EffectTerm", fullname=1) "Effekseer::EffectTerm";
 %rename("EffectInstanceTerm", fullname=1) "Effekseer::EffectInstanceTerm";
 %rename("EffectBasicRenderParameter", fullname=1) "Effekseer::EffectBasicRenderParameter";
-%rename("FlipbookParameters", fullname=1) "Effekseer::EffectBasicRenderParameter::FlipbookParameters";
 %rename("EffectModelParameter", fullname=1) "Effekseer::EffectModelParameter";
 %rename("EffekseerEffect", fullname=1) "Effekseer::Effect";
 %rename("EffectNode", fullname=1) "Effekseer::EffectNode";

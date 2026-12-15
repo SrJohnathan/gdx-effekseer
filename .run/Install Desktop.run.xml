@@ -11,7 +11,7 @@
           <option name="goals">
             <list>
               <option value="install:install-file" />
-              <option value="-Dfile=./gdx-effekseer-desktop/build/libs/gdx-effekseer-desktop-2.2.1.jar" />
+              <option value="-Dfile=./gdx-effekseer-desktop/build/libs/gdx-effekseer-desktop-2.3.0.jar" />
               <option value="-DgroupId=io.github.srjohnathan" />
               <option value="-DartifactId=gdx-effekseer-desktop" />
               <option value="-Dversion=local" />

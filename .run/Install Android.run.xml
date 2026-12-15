@@ -11,7 +11,7 @@
           <option name="goals">
             <list>
               <option value="install:install-file" />
-              <option value="-Dfile=./gdx-effekseer-android/build/libs/gdx-effekseer-android-2.2.1.jar" />
+              <option value="-Dfile=./gdx-effekseer-android/build/libs/gdx-effekseer-android-2.3.0.jar" />
               <option value="-DgroupId=io.github.srjohnathan" />
               <option value="-DartifactId=gdx-effekseer-android" />
               <option value="-Dversion=local" />
